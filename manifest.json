@@ -14,6 +14,21 @@
   ],
   "releases": [
     {
+      "version": "0.1.1",
+      "tag": "v0.1.1",
+      "released_at": "2026-12-05T16:50:41.506283Z",
+      "channel": "Stable",
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/shinn5112/shoko-imdb/releases/download/v0.1.1/shoko-imdb-v0.1.1-any.zip",
+          "checksum": "sha256:c336ac0032af1b1fe286ce92f2405b620e637687309ede06ae6d6147a0e6d2d3"
+        }
+      ]
+    },
+    {
       "version": "0.1.0",
       "tag": "v0.1.0",
       "released_at": "2026-12-05T16:07:54.5220149Z",
