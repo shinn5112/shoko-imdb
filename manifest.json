@@ -5,6 +5,8 @@
   "overview": "IMDb metadata for anime in Shoko.",
   "authors": "Shoko IMDb contributors",
   "tags": [
+    "hosted-service",
+    "release-provider",
     "service-registration",
     "metadata-auto-linker",
     "metadata-movie-linker",
@@ -13,6 +15,22 @@
     "imdb"
   ],
   "releases": [
+    {
+      "version": "0.2.0",
+      "tag": "v0.2.0",
+      "released_at": "2026-12-05T17:44:42.464057Z",
+      "channel": "Stable",
+      "release_notes": "Adds an opt-in IMDb release provider that identifies files by file name.",
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/shinn5112/shoko-imdb/releases/download/v0.2.0/shoko-imdb-v0.2.0-any.zip",
+          "checksum": "sha256:4f64fdf0ba0955fdba33888849ca4c6d8475b6e6d1a6b168c6b5085746eb0c4f"
+        }
+      ]
+    },
     {
       "version": "0.1.1",
       "tag": "v0.1.1",
