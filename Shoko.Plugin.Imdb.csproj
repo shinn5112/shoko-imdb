@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Version>0.1.0</Version>
+    <PluginID>dbd62c82-23a1-4bf8-a922-6390704f869c</PluginID>
+    <PluginName>IMDb</PluginName>
+    <PluginOverview>IMDb metadata for anime in Shoko.</PluginOverview>
+    <PluginTags>metadata,imdb</PluginTags>
+    <PluginGenerateClass>true</PluginGenerateClass>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Shoko.Abstractions" Version="6.0.0" ExcludeAssets="runtime" PrivateAssets="All" />
+    <PackageReference Include="Shoko.BuildTools.Targets" Version="0.6.0" ExcludeAssets="runtime" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.12" ExcludeAssets="runtime" PrivateAssets="All" />
+    <PackageReference Include="SQLitePCLRaw.core" Version="2.1.12" ExcludeAssets="runtime" PrivateAssets="All" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <Compile Remove="tools/**/*.cs" />
+  </ItemGroup>
+</Project>

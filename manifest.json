@@ -1,0 +1,8 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ShokoAnime/ShokoServer/v6.0.0/Shoko.BuildTools/manifest.schema.json",
+  "id": "dbd62c82-23a1-4bf8-a922-6390704f869c",
+  "name": "IMDb",
+  "overview": "IMDb metadata for anime in Shoko.",
+  "authors": "Shoko IMDb contributors",
+  "releases": []
+}

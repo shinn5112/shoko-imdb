@@ -1,0 +1,113 @@
+name: Publish plugin
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: plugin-release-manifest
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+      RELEASE_NOTES: ${{ github.event.release.body }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Prepare release manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Stable releases require a tag like v0.1.0." >&2
+            exit 1
+          fi
+          gh auth setup-git
+          mkdir -p "$RUNNER_TEMP/shoko-imdb-release"
+          set +e
+          git ls-remote --exit-code --heads origin refs/heads/metadata > "$RUNNER_TEMP/shoko-imdb-release/metadata-ref"
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            git fetch --no-tags origin refs/heads/metadata:refs/remotes/origin/metadata
+            git show refs/remotes/origin/metadata:manifest.json > "$RUNNER_TEMP/shoko-imdb-release/manifest.json"
+          elif [ "$status" -eq 2 ]; then
+            cp manifest.json "$RUNNER_TEMP/shoko-imdb-release/manifest.json"
+          else
+            echo "Could not check the metadata branch; refusing to replace its manifest." >&2
+            exit "$status"
+          fi
+          python3 - "$RUNNER_TEMP/shoko-imdb-release/manifest.json" "${RELEASE_TAG#v}" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as file:
+              manifest = json.load(file)
+          if any(release["version"] == sys.argv[2] for release in manifest["releases"]):
+              raise SystemExit("This version is already published; release a new version instead.")
+          PY
+          printf '%s' "$RELEASE_NOTES" > "$RUNNER_TEMP/shoko-imdb-release/release-notes.md"
+
+      - name: Build SDK container
+        run: docker build -t shoko-imdb-build -f Containerfile .
+
+      - name: Test and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ASSET_BASE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download"
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e RELEASE_TAG -e ASSET_BASE_URL \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -v "$RUNNER_TEMP/shoko-imdb-release:/release" \
+            shoko-imdb-build sh -ec '
+              dotnet tool restore
+              dotnet test tests/Shoko.Plugin.Imdb.Tests.csproj -c Release
+              dotnet build tools/Import/Shoko.Plugin.Imdb.Import.csproj -c Release
+              version=$(dotnet msbuild Shoko.Plugin.Imdb.csproj -getProperty:Version)
+              if [ "$RELEASE_TAG" != "v$version" ]; then
+                echo "Release tag $RELEASE_TAG does not match project version $version." >&2
+                exit 1
+              fi
+              dotnet shoko-build --configuration Release --channel Stable \
+                --tag "$RELEASE_TAG" \
+                --release-notes-path /release/release-notes.md \
+                --manifest /release/manifest.json \
+                --output "/release/dist/shoko-imdb-${RELEASE_TAG}-{runtime}.zip" \
+                --url "${ASSET_BASE_URL}/${RELEASE_TAG}/shoko-imdb-${RELEASE_TAG}-{runtime}.zip"
+            '
+
+      - name: Upload archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/shoko-imdb-release/dist/shoko-imdb-$RELEASE_TAG-any.zip"
+
+      - name: Publish metadata branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          worktree="$RUNNER_TEMP/shoko-imdb-metadata"
+          if [ -s "$RUNNER_TEMP/shoko-imdb-release/metadata-ref" ]; then
+            git worktree add --detach "$worktree" refs/remotes/origin/metadata
+          else
+            git worktree add --orphan -b metadata "$worktree"
+          fi
+          cp "$RUNNER_TEMP/shoko-imdb-release/manifest.json" "$worktree/manifest.json"
+          git -C "$worktree" add manifest.json
+          git -C "$worktree" -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Publish IMDb plugin $RELEASE_TAG"
+          git -C "$worktree" push origin HEAD:refs/heads/metadata
