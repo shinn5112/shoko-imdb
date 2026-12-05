@@ -44,7 +44,9 @@ public sealed class ImdbUpdateService(
                     if (ImdbDatasetUpdater.IsDue(index, DateTimeOffset.UtcNow, Interval))
                     {
                         logger.LogInformation("Downloading and rebuilding the IMDb dataset index.");
-                        await updater.UpdateAsync(stoppingToken).ConfigureAwait(false);
+                        var missingEpisodes = await updater.UpdateAsync(stoppingToken).ConfigureAwait(false);
+                        if (missingEpisodes > 0)
+                            logger.LogWarning("Skipped {MissingEpisodeCount} IMDb episodes missing from title.basics.", missingEpisodes);
                         queuedExistingIndex = false;
                         logger.LogInformation("IMDb dataset index updated successfully.");
                     }
@@ -96,7 +98,7 @@ public sealed class ImdbDatasetUpdater(ImdbIndex index, IMetadataService metadat
         return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
     }
 
-    public async Task UpdateAsync(CancellationToken cancellationToken = default)
+    public async Task<int> UpdateAsync(CancellationToken cancellationToken = default)
     {
         var parent = Path.GetDirectoryName(index.Path)!;
         Directory.CreateDirectory(parent);
@@ -127,7 +129,7 @@ public sealed class ImdbDatasetUpdater(ImdbIndex index, IMetadataService metadat
             ids.UnionWith(metadata.GetAllSeriesForSource(ImdbSource.Source).Select(series => series.ID.ID));
             ids.UnionWith(metadata.GetAllMoviesForSource(ImdbSource.Source).Select(movie => movie.ID.ID));
             var files = new ImdbDatasetFiles(paths[0], paths[1], paths[2], paths[3]);
-            await new ImdbIndexBuilder().BuildAsync(files, index.Path, ids, cancellationToken).ConfigureAwait(false);
+            return await new ImdbIndexBuilder().BuildAsync(files, index.Path, ids, cancellationToken).ConfigureAwait(false);
         }
         finally
         {

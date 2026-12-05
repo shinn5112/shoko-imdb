@@ -52,22 +52,24 @@ public sealed class ImdbIndexBuilderTests : IDisposable
     }
 
     [Fact]
-    public async Task MissingEpisodeDetailsDoNotReplacePreviousIndex()
+    public async Task SkipsEpisodeReferencesMissingTitleDetails()
     {
         var files = CreateDatasets();
         var path = Path.Combine(_directory, "index.db");
         var builder = new ImdbIndexBuilder();
-        await builder.BuildAsync(files, path, [], TestContext.Current.CancellationToken);
         WriteGzip(files.Episodes, """
             tconst	parentTconst	seasonNumber	episodeNumber
+            tt0000004	tt0000001	\N	\N
             tt9999999	tt0000001	1	1
 
             """);
 
-        await Assert.ThrowsAsync<InvalidDataException>(() => builder.BuildAsync(files, path, [], TestContext.Current.CancellationToken));
+        var missingEpisodes = await builder.BuildAsync(files, path, [], TestContext.Current.CancellationToken);
 
+        Assert.Equal(1, missingEpisodes);
         using var connection = Open(path);
         Assert.Equal("tt0000004", Scalar<string>(connection, "SELECT id FROM episodes"));
+        Assert.Equal(1L, Scalar<long>(connection, "SELECT count(*) FROM episodes"));
     }
 
     [Fact]
@@ -237,6 +239,27 @@ public sealed class ImdbIndexBuilderTests : IDisposable
         Assert.False(ImdbDatasetUpdater.IsDue(index, DateTimeOffset.UtcNow, TimeSpan.FromDays(7)));
         Assert.True(ImdbDatasetUpdater.NextDelay(index, DateTimeOffset.UtcNow, TimeSpan.FromDays(7)) > TimeSpan.FromDays(6));
         Assert.Empty(Directory.GetDirectories(_directory, ".imdb-download-*"));
+    }
+
+    [Fact]
+    public async Task AutomaticUpdateReportsEpisodesMissingTitleDetails()
+    {
+        var files = CreateDatasets();
+        WriteGzip(files.Episodes, """
+            tconst	parentTconst	seasonNumber	episodeNumber
+            tt0000004	tt0000001	\N	\N
+            tt9999999	tt0000001	1	1
+
+            """);
+        var index = new ImdbIndex(Path.Combine(_directory, "index.db"));
+        using var client = DatasetClient(files);
+
+        var missingEpisodes = await new ImdbDatasetUpdater(index, Mock.Of<IMetadataService>(), client)
+            .UpdateAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, missingEpisodes);
+        using var snapshot = index.Read();
+        Assert.Single(snapshot.GetEpisodes("tt0000001"));
     }
 
     [Fact]

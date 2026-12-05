@@ -41,6 +41,11 @@ stored IMDb series and movies are retained on automatic rebuilds. If a
 retained title disappears from IMDb's datasets, the rebuild fails instead of
 silently dropping it.
 
+IMDb's episode dataset can reference episodes absent from its title dataset.
+Those episodes are skipped and their count is reported in the log (or on
+standard error for manual imports). Previously stored episodes are protected
+from deletion by the series refresh check described below.
+
 Once an index is available, the plugin queues refreshes of linked IMDb entries
 and asks Shoko to search unlinked anime, subject to Shoko's auto-link setting.
 IMDb auto-linking is enabled by default on first registration; existing admin

@@ -24,6 +24,8 @@ foreach (var id in ids)
 }
 
 Console.WriteLine("Building IMDb index. This can take a while for the full datasets.");
-await new ImdbIndexBuilder().BuildAsync(files, args[1], ids);
+var missingEpisodes = await new ImdbIndexBuilder().BuildAsync(files, args[1], ids);
+if (missingEpisodes > 0)
+    Console.Error.WriteLine($"Skipped {missingEpisodes} IMDb episodes missing from title.basics.");
 Console.WriteLine($"IMDb index written to {Path.GetFullPath(args[1])}.");
 return 0;

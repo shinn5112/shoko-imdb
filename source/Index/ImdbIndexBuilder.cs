@@ -15,7 +15,7 @@ public sealed class ImdbIndexBuilder
         ["movie", "short", "tvMovie", "tvShort", "tvSpecial", "tvPilot", "video", "tvSeries", "tvMiniSeries"];
     private readonly SemaphoreSlim _buildLock = new(1, 1);
 
-    public async Task BuildAsync(
+    public async Task<int> BuildAsync(
         ImdbDatasetFiles files,
         string destination,
         IReadOnlyCollection<string> includedTitleIds,
@@ -33,9 +33,10 @@ public sealed class ImdbIndexBuilder
             var temporary = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                await BuildDatabaseAsync(files, temporary, includedTitleIds, cancellationToken).ConfigureAwait(false);
+                var missingEpisodes = await BuildDatabaseAsync(files, temporary, includedTitleIds, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 File.Move(temporary, fullPath, overwrite: true);
+                return missingEpisodes;
             }
             finally
             {
@@ -49,7 +50,7 @@ public sealed class ImdbIndexBuilder
         }
     }
 
-    private static async Task BuildDatabaseAsync(
+    private static async Task<int> BuildDatabaseAsync(
         ImdbDatasetFiles files, string path, IReadOnlyCollection<string> includedTitleIds, CancellationToken token)
     {
         var explicitIds = new HashSet<string>(includedTitleIds, StringComparer.Ordinal);
@@ -134,8 +135,10 @@ public sealed class ImdbIndexBuilder
             }
         }
 
-        if (!episodeIds.IsSubsetOf(titleIds))
-            throw new InvalidDataException("The episode dataset contains selected episodes missing from title.basics.");
+        using var removeMissing = connection.CreateCommand();
+        removeMissing.Transaction = transaction;
+        removeMissing.CommandText = "DELETE FROM episodes WHERE id NOT IN (SELECT id FROM titles)";
+        var missingEpisodes = removeMissing.ExecuteNonQuery();
 
         using (var insert = Command(connection, transaction,
             "INSERT INTO ratings VALUES ($id, $rating, $votes)", "$id", "$rating", "$votes"))
@@ -167,6 +170,7 @@ public sealed class ImdbIndexBuilder
 
         token.ThrowIfCancellationRequested();
         transaction.Commit();
+        return missingEpisodes;
     }
 
     private static void InsertTitle(SqliteCommand insert, string[] row)
