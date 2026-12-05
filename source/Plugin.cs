@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Shoko.Abstractions.Metadata;
 using Shoko.Abstractions.Plugin;
 using Shoko.Plugin.Imdb.Index;
+using Shoko.Plugin.Imdb.Release;
 
 namespace Shoko.Plugin.Imdb;
 
@@ -26,5 +27,6 @@ public partial class Plugin : IPlugin, IPluginServiceRegistration
         services.AddSingleton(new ImdbIndex(indexPath));
         services.AddSingleton<ImdbMetadataProvider>();
         services.AddHostedService<ImdbUpdateService>();
+        services.AddHostedService<ImdbReleaseRefreshService>();
     }
 }

@@ -65,6 +65,24 @@ does not establish that an IMDb title is anime, and some correct matches will
 be missed. Cross-source IDs for titles outside the index must first be added
 with the manual importer.
 
+## Identifying files (release provider)
+
+The plugin also ships an **IMDb** release provider that can identify unrecognized
+files by file name. It is disabled by default: enable it under Shoko's release
+provider settings and set its priority (it defers to later providers, so AniDB
+can still override it).
+
+Matching is deliberately conservative and uses only the local index:
+
+- Episodes: `Title - S01E02`, `Title 1x02` or `Title - 02` (absolute numbers work only
+  when the series has a single numbered season). The title must match exactly one
+  IMDb series (primary, original or alternative title) and exactly one numbered episode.
+- Movies: the title and a year, e.g. `Title (2021)`, must match exactly one movie.
+- Multi-episode files, ambiguous titles and IMDb episodes without numbers are left alone.
+
+Files matched this way are linked only to IMDb entries, not AniDB, so AniDB-specific
+features do not apply to them. Metadata for matched series and movies is fetched after the match.
+
 ## Container build and tests
 
 With Podman installed, run:

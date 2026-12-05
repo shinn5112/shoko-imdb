@@ -4,7 +4,11 @@ namespace Shoko.Plugin.Imdb.Index;
 
 public sealed record ImdbTitle(
     string Id, string Type, string PrimaryTitle, string? OriginalTitle, bool IsAdult,
-    int? StartYear, int? EndYear, int? RuntimeMinutes, string? Genres, double? Rating, int? Votes);
+    int? StartYear, int? EndYear, int? RuntimeMinutes, string? Genres, double? Rating, int? Votes)
+{
+    public bool IsSeries => Type is "tvSeries" or "tvMiniSeries";
+    public bool IsMovie => Type is "movie" or "short" or "tvMovie" or "tvShort" or "tvSpecial" or "tvPilot" or "video";
+}
 
 public sealed record ImdbAlternativeTitle(string Title, string? Region, string? Language);
 
@@ -66,6 +70,32 @@ public sealed class ImdbSnapshot : IDisposable
         while (reader.Read())
             ids.Add(reader.GetString(0));
         return ids;
+    }
+
+    public IReadOnlyList<ImdbTitle> FindByTitle(string title, bool series, int? year)
+    {
+        using var command = Create($"""
+            SELECT {Columns} FROM titles t LEFT JOIN ratings r ON r.id = t.id
+            WHERE ((t.type IN ('tvSeries', 'tvMiniSeries')) = $series)
+              AND t.type <> 'tvEpisode' AND ($year IS NULL OR t.start_year = $year)
+              AND (t.primary_title = $title COLLATE NOCASE OR t.original_title = $title COLLATE NOCASE
+                   OR t.id IN (SELECT id FROM alternative_titles WHERE title = $title COLLATE NOCASE))
+            """);
+        command.Parameters.AddWithValue("$series", series ? 1 : 0);
+        command.Parameters.AddWithValue("$year", (object?)year ?? DBNull.Value);
+        command.Parameters.AddWithValue("$title", title);
+        using var reader = command.ExecuteReader();
+        var results = new List<ImdbTitle>();
+        while (reader.Read())
+            results.Add(ReadTitle(reader));
+        return results;
+    }
+
+    public string? GetEpisodeParentId(string episodeId)
+    {
+        using var command = Create("SELECT parent_id FROM episodes WHERE id = $id");
+        command.Parameters.AddWithValue("$id", episodeId);
+        return command.ExecuteScalar() as string;
     }
 
     public IReadOnlyList<ImdbTitle> FindExact(string title, int year, bool series, bool includeAdult)

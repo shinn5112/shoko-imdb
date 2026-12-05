@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <PluginID>dbd62c82-23a1-4bf8-a922-6390704f869c</PluginID>
     <PluginName>IMDb</PluginName>
     <PluginOverview>IMDb metadata for anime in Shoko.</PluginOverview>
