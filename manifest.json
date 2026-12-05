@@ -1,0 +1,32 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ShokoAnime/ShokoServer/v6.0.0/Shoko.BuildTools/manifest.schema.json",
+  "id": "dbd62c82-23a1-4bf8-a922-6390704f869c",
+  "name": "IMDb",
+  "overview": "IMDb metadata for anime in Shoko.",
+  "authors": "Shoko IMDb contributors",
+  "tags": [
+    "service-registration",
+    "metadata-auto-linker",
+    "metadata-movie-linker",
+    "metadata-series-linker",
+    "metadata",
+    "imdb"
+  ],
+  "releases": [
+    {
+      "version": "0.1.0",
+      "tag": "v0.1.0",
+      "released_at": "2026-12-05T16:07:54.5220149Z",
+      "channel": "Stable",
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/shinn5112/shoko-imdb/releases/download/v0.1.0/shoko-imdb-v0.1.0-any.zip",
+          "checksum": "sha256:ca7ebb6bde171e3f4a24c7eefd8ec7b9bee3ccc021e39b97bfde95c403b8997d"
+        }
+      ]
+    }
+  ]
+}
